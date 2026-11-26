@@ -4,7 +4,7 @@ on:
   schedule:
     # 每天 UTC 03:17 和 15:17 各一次
     # 香港時間約 11:17 和 23:17
-    - cron: '17 3,15 * * *'
+    - cron: '17 3 */3 * *'
   workflow_dispatch: # 允許手動測試
 
 jobs:
