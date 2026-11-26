@@ -1,0 +1,36 @@
+name: Supabase Keep-Alive
+
+on:
+  schedule:
+    # 每天 UTC 03:17 和 15:17 各一次
+    # 香港時間約 11:17 和 23:17
+    - cron: '17 3,15 * * *'
+  workflow_dispatch: # 允許手動測試
+
+jobs:
+  keepalive:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+
+    steps:
+      - name: Query Supabase signages table
+        env:
+          SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
+          SUPABASE_ANON_KEY: ${{ secrets.SUPABASE_ANON_KEY }}
+        run: |
+          set -euo pipefail
+
+          status=$(curl -sS -o /tmp/supabase_response.txt -w "%{http_code}" \
+            "$SUPABASE_URL/rest/v1/signages?select=id&limit=1" \
+            -H "apikey: $SUPABASE_ANON_KEY" \
+            -H "Authorization: Bearer $SUPABASE_ANON_KEY")
+
+          echo "HTTP status: $status"
+          cat /tmp/supabase_response.txt || true
+
+          if [ "$status" -lt 200 ] || [ "$status" -ge 300 ]; then
+            echo "❌ Supabase keep-alive failed"
+            exit 1
+          fi
+
+          echo "✅ Supabase keep-alive success"
