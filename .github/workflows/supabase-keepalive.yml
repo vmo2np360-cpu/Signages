@@ -20,15 +20,30 @@ jobs:
         run: |
           set -euo pipefail
 
+          echo "URL length: ${#SUPABASE_URL}"
+          echo "Key length: ${#SUPABASE_ANON_KEY}"
+
+          if [ -z "${SUPABASE_URL:-}" ] || [ -z "${SUPABASE_ANON_KEY:-}" ]; then
+            echo "❌ SUPABASE_URL or SUPABASE_ANON_KEY is empty. Check GitHub Secrets."
+            exit 1
+          fi
+
+          # 移除可能存在的結尾斜線，避免 curl malformed URL
+          CLEAN_URL="${SUPABASE_URL%/}"
+          REQUEST_URL="${CLEAN_URL}/rest/v1/signages?select=id&limit=1"
+          echo "Request URL: ${REQUEST_URL}"
+
           status=$(curl -sS -o /tmp/supabase_response.txt -w "%{http_code}" \
-            "$SUPABASE_URL/rest/v1/signages?select=id&limit=1" \
-            -H "apikey: $SUPABASE_ANON_KEY" \
-            -H "Authorization: Bearer $SUPABASE_ANON_KEY")
+            "${REQUEST_URL}" \
+            -H "apikey: ${SUPABASE_ANON_KEY}" \
+            -H "Authorization: Bearer ${SUPABASE_ANON_KEY}")
 
-          echo "HTTP status: $status"
+          echo "HTTP status: ${status}"
+          echo "Response body:"
           cat /tmp/supabase_response.txt || true
+          echo ""
 
-          if [ "$status" -lt 200 ] || [ "$status" -ge 300 ]; then
+          if [ "${status}" -lt 200 ] || [ "${status}" -ge 300 ]; then
             echo "❌ Supabase keep-alive failed"
             exit 1
           fi
